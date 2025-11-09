@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GadgetMart | User Authentication</title>
+
+<style>
+  body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: linear-gradient(180deg, #f4f9ff, #ffffff);
+    margin: 0;
+    padding: 0;
+    display: flex;
+    height: 100vh;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .container {
+    background: #fff;
+    padding: 25px 30px;
+    border-radius: 12px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+    width: 350px;
+    text-align: center;
+  }
+
+  h2 {
+    color: #0d47a1;
+    margin-bottom: 15px;
+  }
+
+  input {
+    width: 100%;
+    padding: 10px;
+    margin: 8px 0;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+    font-size: 1rem;
+  }
+
+  input:focus {
+    border-color: #0d47a1;
+    box-shadow: 0 0 5px rgba(13, 71, 161, 0.2);
+    outline: none;
+  }
+
+  button {
+    width: 100%;
+    padding: 10px;
+    background: #0d47a1;
+    color: white;
+    font-weight: bold;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    margin-top: 8px;
+    transition: background 0.3s ease;
+  }
+
+  button:hover {
+    background: #1565c0;
+  }
+
+  .toggle {
+    margin-top: 12px;
+    color: #333;
+    font-size: 0.9rem;
+  }
+
+  .toggle a {
+    color: #0d47a1;
+    text-decoration: none;
+    font-weight: bold;
+  }
+
+  .msg {
+    font-size: 0.9rem;
+    margin-top: 10px;
+  }
+
+  .msg.success {
+    color: green;
+  }
+
+  .msg.error {
+    color: red;
+  }
+
+  .hidden {
+    display: none;
+  }
+</style>
+</head>
+
+<body>
+  <!-- Registration Form -->
+  <div class="container" id="registerContainer">
+    <h2>Register Account</h2>
+    <input type="text" id="fullname" placeholder="Full Name" required>
+    <input type="email" id="email" placeholder="Email" required>
+    <input type="text" id="username" placeholder="Username" required>
+    <input type="password" id="password" placeholder="Password" required>
+    <input type="password" id="confirm" placeholder="Confirm Password" required>
+    <button id="registerBtn">Register</button>
+    <div class="msg" id="regMsg"></div>
+    <div class="toggle">Already have an account? <a href="#" id="toLogin">Login</a></div>
+  </div>
+
+  <!-- Login Form -->
+  <div class="container hidden" id="loginContainer">
+    <h2>Login</h2>
+    <input type="text" id="loginUser" placeholder="Username or Email" required>
+    <input type="password" id="loginPass" placeholder="Password" required>
+    <button id="loginBtn">Login</button>
+    <div class="msg" id="loginMsg"></div>
+    <div class="toggle">Don’t have an account? <a href="#" id="toRegister">Register</a></div>
+  </div>
+
+  <script>
+    // In-memory "database"
+    const users = [];
+
+    const regContainer = document.getElementById("registerContainer");
+    const loginContainer = document.getElementById("loginContainer");
+    const regMsg = document.getElementById("regMsg");
+    const loginMsg = document.getElementById("loginMsg");
+
+    // Navigation toggle
+    document.getElementById("toLogin").onclick = () => {
+      regContainer.classList.add("hidden");
+      loginContainer.classList.remove("hidden");
+      regMsg.textContent = "";
+    };
+    document.getElementById("toRegister").onclick = () => {
+      loginContainer.classList.add("hidden");
+      regContainer.classList.remove("hidden");
+      loginMsg.textContent = "";
+    };
+
+    // Registration logic
+    document.getElementById("registerBtn").onclick = () => {
+      const fullName = document.getElementById("fullname").value.trim();
+      const email = document.getElementById("email").value.trim();
+      const username = document.getElementById("username").value.trim();
+      const password = document.getElementById("password").value.trim();
+      const confirm = document.getElementById("confirm").value.trim();
+
+      if (!fullName || !email || !username || !password || !confirm) {
+        regMsg.textContent = "⚠️ All fields are required!";
+        regMsg.className = "msg error";
+        return;
+      }
+
+      if (password.length < 6 || !/[0-9]/.test(password)) {
+        regMsg.textContent = "⚠️ Password must be 6+ chars and include a number.";
+        regMsg.className = "msg error";
+        return;
+      }
+
+      if (password !== confirm) {
+        regMsg.textContent = "⚠️ Passwords do not match!";
+        regMsg.className = "msg error";
+        return;
+      }
+
+      if (users.find(u => u.email === email || u.username === username)) {
+        regMsg.textContent = "❌ Username or Email already exists!";
+        regMsg.className = "msg error";
+        return;
+      }
+
+      regMsg.textContent = "⏳ Connecting to database...";
+      regMsg.className = "msg";
+      setTimeout(() => {
+        users.push({ fullName, email, username, password });
+        regMsg.textContent = "✅ Account created successfully! Redirecting to login...";
+        regMsg.className = "msg success";
+        setTimeout(() => {
+          document.getElementById("toLogin").click();
+        }, 1500);
+      }, 800);
+    };
+
+    // Login logic
+    document.getElementById("loginBtn").onclick = () => {
+      const loginUser = document.getElementById("loginUser").value.trim();
+      const loginPass = document.getElementById("loginPass").value.trim();
+
+      if (!loginUser || !loginPass) {
+        loginMsg.textContent = "⚠️ Enter username/email and password!";
+        loginMsg.className = "msg error";
+        return;
+      }
+
+      loginMsg.textContent = "⏳ Verifying credentials...";
+      loginMsg.className = "msg";
+
+      setTimeout(() => {
+        const found = users.find(
+          u => (u.username === loginUser || u.email === loginUser) && u.password === loginPass
+        );
+
+        if (found) {
+          loginMsg.textContent = "✅ Login successful! Redirecting to dashboard...";
+          loginMsg.className = "msg success";
+        } else {
+          loginMsg.textContent = "❌ Invalid username or password!";
+          loginMsg.className = "msg error";
+        }
+      }, 800);
+    };
+  </script>
+</body>
+</html>
